@@ -5,7 +5,7 @@ Run:  python3 build.py          -> public/  (the live site)
 
 Sources: src/base.css + src/site.css -> styles.css, src/form.js + src/site.js -> main.js.
 """
-import shutil, sys
+import re, shutil, sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -74,7 +74,9 @@ PRIV = '''<ul class="priv">
 TERESA = '''I'm a designer with a PhD from the University of Padova in Italy, where I researched how products make people feel. I wrote a book about it, <em>Emotion-Driven Innovation</em> (Springer, 2024). Awa is that research turned into something you can use every day.'''
 
 FAQ_ITEMS = [
-    ('Is Awa free?', 'Yes, Awa is free to download.'),
+    ('Is Awa free?', 'Yes, Awa is free to download. No ads, ever.'),
+    ('How does Awa make money?', 'Later on, app companies will be able to pay for accurate information about how their app makes people feel. They only see totals from groups of 50 or more people who chose to share. Never your name, your email or your logs.</p><p>We think responsibility goes both ways. It is up to each of us to act when an app does not do us good. And it is up to companies to make better apps. If they can see how their app really makes people feel, they can design it with people&rsquo;s wellbeing in mind.'),
+    ('Will Awa sell my data?', 'No. Awa will never sell data about you, show you ads or build a profile of you. Sharing anonymous trends is off unless you turn it on, and you can turn it off anytime in Account. Then your data leaves the totals, including what you logged before.'),
     ('Do I have to log every time I use an app?', 'No. Log when you feel like it, good feelings and bad ones.'),
     ('Which apps can I log?', 'Any app from the App Store, including the ones you pay for.'),
     ('Is it on Android?', 'Not yet. Awa is for iPhone first.'),
@@ -233,8 +235,43 @@ def confirm_page():
 </html>'''
 
 
+def legal_page(title, body, desc):
+    # Privacy Policy and Terms of Use. {{...}} = still to fill in, shown highlighted.
+    sys.path.insert(0, str(HERE / 'src'))
+    import legal
+    body = re.sub(r'\{\{(.*?)\}\}', r'<mark class="todo">\1</mark>', body)
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · Awa</title>
+<meta name="description" content="{desc}">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="legal-page">
+<header class="legal__top wrap"><a class="logo" href="/" aria-label="Awa, home">{LOGO}</a></header>
+<main class="legal wrap">
+  <h1 class="legal__h1">{title}</h1>
+  <p class="legal__date">{legal.UPDATED}</p>
+  {body}
+</main>
+''' + FOOT + '''
+</body>
+</html>'''
+
+
 OUT.mkdir(exist_ok=True)
 (OUT / 'index.html').write_text(page())
+sys.path.insert(0, str(HERE / 'src'))
+import legal
+for slug, title, body, desc in [('privacy', 'Privacy Policy', legal.PRIVACY, 'What Awa collects, why, and what you can do about it.'),
+                                ('terms', 'Terms of Use', legal.TERMS, 'The terms for the Awa app and website.')]:
+    (OUT / slug).mkdir(exist_ok=True)
+    (OUT / slug / 'index.html').write_text(legal_page(title, body, desc))
 (OUT / 'confirm').mkdir(exist_ok=True)
 (OUT / 'confirm' / 'index.html').write_text(confirm_page())
 (OUT / 'confirm.js').write_text((HERE / 'src/confirm.js').read_text())
